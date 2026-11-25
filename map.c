@@ -66,7 +66,9 @@ static void connectRow(Map *map, int row) {
       // a child left of lastMax would cross an edge of the previous node
       lo = c - 2 > lastMax ? c - 2 : lastMax;
       hi = c + 2 < COLS - 1 ? c + 2 : COLS - 1;
-      count = randomRange(1, 3);
+      // mostly one child so the rows do not keep getting wider
+      k = rand() % 100;
+      count = k < 60 ? 1 : (k < 92 ? 2 : 3);
       if (count > hi - lo + 1) {
         count = hi - lo + 1;
       }
@@ -97,7 +99,20 @@ static void connectRow(Map *map, int row) {
   }
 }
 
-void generateMap(Map *map) {
+static int rowCount(const Map *map, int row) {
+  int c;
+  int count = 0;
+
+  for (c = 0; c < COLS; c++) {
+    if (map->grid[row][c] != -1) {
+      count++;
+    }
+  }
+
+  return count;
+}
+
+static void buildLayout(Map *map) {
   int r, i, count, pick;
 
   clearMap(map);
@@ -115,6 +130,49 @@ void generateMap(Map *map) {
   for (r = 0; r < ROWS - 1; r++) {
     connectRow(map, r);
   }
+}
+
+// nodes are created in the order they were picked, so this gives them new ids
+// from the bottom row up and left to right
+static void renumber(Map *map) {
+  static Map old;
+  int newId[MAX_NODES];
+  int r, c, i, j, id;
+
+  old = *map;
+  id = 0;
+  for (r = 0; r < ROWS; r++) {
+    for (c = 0; c < COLS; c++) {
+      if (old.grid[r][c] != -1) {
+        newId[old.grid[r][c]] = id;
+        map->grid[r][c] = id;
+        map->nodes[id] = old.nodes[old.grid[r][c]];
+        id++;
+      }
+    }
+  }
+
+  for (i = 0; i < old.nodeCount; i++) {
+    map->listSize[newId[i]] = old.listSize[i];
+    for (j = 0; j < old.listSize[i]; j++) {
+      map->list[newId[i]][j] = newId[old.list[i][j]];
+    }
+    for (j = 0; j < old.nodeCount; j++) {
+      map->matrix[newId[i]][newId[j]] = old.matrix[i][j];
+    }
+  }
+}
+
+void generateMap(Map *map) {
+  int i, count;
+
+  // the last row can end up too wide or too narrow, so start over when it does
+  do {
+    buildLayout(map);
+    count = rowCount(map, ROWS - 1);
+  } while (count < END_MIN || count > END_MAX);
+
+  renumber(map);
 
   for (i = 0; i < map->nodeCount; i++) {
     if (map->nodes[i].row == 0) {
