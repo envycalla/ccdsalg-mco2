@@ -163,6 +163,29 @@ static void renumber(Map *map) {
   }
 }
 
+// rest, treasure and merchant nodes cannot lead into the same type
+static int repeatsOnEdge(NodeType a, NodeType b) {
+  return a == b && (a == REST || a == TREASURE || a == MERCHANT);
+}
+
+// checks if giving node id this type would repeat a type with any neighbor
+static int isBlocked(const Map *map, int id, NodeType type) {
+  int i;
+  int blocked = 0;
+
+  for (i = 0; i < map->nodeCount && blocked == 0; i++) {
+    if (map->matrix[i][id] == 1 && repeatsOnEdge(map->nodes[i].type, type)) {
+      blocked = 1;
+    }
+  }
+  // every node below the top row leads into a rest node
+  if (map->nodes[id].row == ROWS - 2 && type == REST) {
+    blocked = 1;
+  }
+
+  return blocked;
+}
+
 void generateMap(Map *map) {
   int i, count;
 
@@ -174,13 +197,16 @@ void generateMap(Map *map) {
 
   renumber(map);
 
+  // ids go up row by row, so every parent already has its type here
   for (i = 0; i < map->nodeCount; i++) {
     if (map->nodes[i].row == 0) {
       map->nodes[i].type = ENEMY;
     } else if (map->nodes[i].row == ROWS - 1) {
       map->nodes[i].type = REST;
     } else {
-      map->nodes[i].type = randomType();
+      do {
+        map->nodes[i].type = randomType();
+      } while (isBlocked(map, i, map->nodes[i].type));
     }
   }
 }
