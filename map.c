@@ -1,0 +1,182 @@
+#include "map.h"
+#include <stdio.h>
+#include <stdlib.h>
+
+static int randomRange(int lo, int hi) { return lo + rand() % (hi - lo + 1); }
+
+static NodeType randomType(void) {
+  int roll = rand() % 100;
+  NodeType type;
+
+  if (roll < ENEMY_CHANCE) {
+    type = ENEMY;
+  } else if (roll < ENEMY_CHANCE + MYSTERY_CHANCE) {
+    type = MYSTERY;
+  } else if (roll < ENEMY_CHANCE + MYSTERY_CHANCE + TREASURE_CHANCE) {
+    type = TREASURE;
+  } else if (roll < 100 - MERCHANT_CHANCE) {
+    type = REST;
+  } else {
+    type = MERCHANT;
+  }
+
+  return type;
+}
+
+static void clearMap(Map *map) {
+  int r, c, i, j;
+
+  for (r = 0; r < ROWS; r++) {
+    for (c = 0; c < COLS; c++) {
+      map->grid[r][c] = -1;
+    }
+  }
+  for (i = 0; i < MAX_NODES; i++) {
+    map->listSize[i] = 0;
+    for (j = 0; j < MAX_NODES; j++) {
+      map->matrix[i][j] = 0;
+    }
+  }
+  map->nodeCount = 0;
+}
+
+static void addNode(Map *map, int row, int col) {
+  map->grid[row][col] = map->nodeCount;
+  map->nodes[map->nodeCount].row = row;
+  map->nodes[map->nodeCount].col = col;
+  map->nodes[map->nodeCount].type = EMPTY;
+  map->nodeCount++;
+}
+
+static void addEdge(Map *map, int from, int to) {
+  map->matrix[from][to] = 1;
+  map->list[from][map->listSize[from]] = to;
+  map->listSize[from]++;
+}
+
+// picks the children of every node in a row from left to right, which also
+// creates the nodes of the next row
+static void connectRow(Map *map, int row) {
+  int c, k, lo, hi, count, picked;
+  int chosen[COLS];
+  int lastMax = 0;
+
+  for (c = 0; c < COLS; c++) {
+    if (map->grid[row][c] != -1) {
+      // a child left of lastMax would cross an edge of the previous node
+      lo = c - 2 > lastMax ? c - 2 : lastMax;
+      hi = c + 2 < COLS - 1 ? c + 2 : COLS - 1;
+      count = randomRange(1, 3);
+      if (count > hi - lo + 1) {
+        count = hi - lo + 1;
+      }
+
+      // children must be unique so keep picking until enough are marked
+      for (k = 0; k < COLS; k++) {
+        chosen[k] = 0;
+      }
+      picked = 0;
+      while (picked < count) {
+        k = randomRange(lo, hi);
+        if (chosen[k] == 0) {
+          chosen[k] = 1;
+          picked++;
+        }
+      }
+
+      for (k = lo; k <= hi; k++) {
+        if (chosen[k] == 1) {
+          if (map->grid[row + 1][k] == -1) {
+            addNode(map, row + 1, k);
+          }
+          addEdge(map, map->grid[row][c], map->grid[row + 1][k]);
+          lastMax = k;
+        }
+      }
+    }
+  }
+}
+
+void generateMap(Map *map) {
+  int r, i, count, pick;
+
+  clearMap(map);
+
+  count = randomRange(END_MIN, END_MAX);
+  i = 0;
+  while (i < count) {
+    pick = rand() % COLS;
+    if (map->grid[0][pick] == -1) {
+      addNode(map, 0, pick);
+      i++;
+    }
+  }
+
+  for (r = 0; r < ROWS - 1; r++) {
+    connectRow(map, r);
+  }
+
+  for (i = 0; i < map->nodeCount; i++) {
+    if (map->nodes[i].row == 0) {
+      map->nodes[i].type = ENEMY;
+    } else if (map->nodes[i].row == ROWS - 1) {
+      map->nodes[i].type = REST;
+    } else {
+      map->nodes[i].type = randomType();
+    }
+  }
+}
+
+char typeSymbol(NodeType type) {
+  char symbols[] = {'.', 'E', '?', 'T', 'R', '$'};
+  return symbols[type];
+}
+
+const char *typeName(NodeType type) {
+  const char *names[] = {"Empty", "Enemy", "Mystery",
+                         "Treasure", "Rest", "Merchant"};
+  return names[type];
+}
+
+void printNodeTable(const Map *map) {
+  int r, c, id;
+
+  printf("     ");
+  for (c = 0; c < COLS; c++) {
+    printf(" C%d", c + 1);
+  }
+  printf("\n");
+
+  // the top floor is printed first so the map reads from bottom to top
+  for (r = ROWS - 1; r >= 0; r--) {
+    printf("F%-3d ", r + 1);
+    for (c = 0; c < COLS; c++) {
+      id = map->grid[r][c];
+      printf("  %c", id == -1 ? '.' : typeSymbol(map->nodes[id].type));
+    }
+    printf("\n");
+  }
+}
+
+void printAdjacencyList(const Map *map) {
+  int i, j;
+
+  for (i = 0; i < map->nodeCount; i++) {
+    printf("%2d -> ", i);
+    for (j = 0; j < map->listSize[i]; j++) {
+      printf("%d ", map->list[i][j]);
+    }
+    printf("\n");
+  }
+}
+
+void printAdjacencyMatrix(const Map *map) {
+  int i, j;
+
+  for (i = 0; i < map->nodeCount; i++) {
+    for (j = 0; j < map->nodeCount; j++) {
+      printf("%d", map->matrix[i][j]);
+    }
+    printf("\n");
+  }
+}
