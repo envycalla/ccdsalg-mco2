@@ -54,18 +54,26 @@ static void addEdge(Map *map, int from, int to) {
   map->listSize[from]++;
 }
 
-// picks the children of every node in a row from left to right, which also
-// creates the nodes of the next row
+// picks the children of every node in a row, which also creates the nodes of
+// the next row. the scan flips direction every row since always going left
+// to right pushes the whole map to the right side
 static void connectRow(Map *map, int row) {
-  int c, k, lo, hi, count, picked;
+  int i, c, k, lo, hi, count, picked, minPick, maxPick;
   int chosen[COLS];
-  int lastMax = 0;
+  int leftToRight = row % 2 == 0;
+  int bound = leftToRight ? 0 : COLS - 1;
 
-  for (c = 0; c < COLS; c++) {
+  for (i = 0; i < COLS; i++) {
+    c = leftToRight ? i : COLS - 1 - i;
     if (map->grid[row][c] != -1) {
-      // a child left of lastMax would cross an edge of the previous node
-      lo = c - 2 > lastMax ? c - 2 : lastMax;
+      lo = c - 2 > 0 ? c - 2 : 0;
       hi = c + 2 < COLS - 1 ? c + 2 : COLS - 1;
+      // going past the bound would cross an edge of the previous node
+      if (leftToRight && lo < bound) {
+        lo = bound;
+      } else if (!leftToRight && hi > bound) {
+        hi = bound;
+      }
       // mostly one child so the rows do not keep getting wider
       k = rand() % 100;
       count = k < 60 ? 1 : (k < 92 ? 2 : 3);
@@ -86,15 +94,20 @@ static void connectRow(Map *map, int row) {
         }
       }
 
+      minPick = hi;
+      maxPick = lo;
       for (k = lo; k <= hi; k++) {
         if (chosen[k] == 1) {
           if (map->grid[row + 1][k] == -1) {
             addNode(map, row + 1, k);
           }
           addEdge(map, map->grid[row][c], map->grid[row + 1][k]);
-          lastMax = k;
+          minPick = k < minPick ? k : minPick;
+          maxPick = k > maxPick ? k : maxPick;
         }
       }
+      // the outermost child in the scan direction becomes the new bound
+      bound = leftToRight ? maxPick : minPick;
     }
   }
 }
