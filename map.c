@@ -225,9 +225,12 @@ const char *typeName(NodeType type) {
 void printNodeTable(const Map *map) {
   int r, c, id;
 
+  printf("Legend: E = Enemy, ? = Mystery, T = Treasure, R = Rest, "
+         "$ = Merchant\n");
+  printf("Each cell shows the node type and its id.\n\n");
   printf("     ");
   for (c = 0; c < COLS; c++) {
-    printf(" C%d", c + 1);
+    printf("   C%-3d", c + 1);
   }
   printf("\n");
 
@@ -236,7 +239,11 @@ void printNodeTable(const Map *map) {
     printf("F%-3d ", r + 1);
     for (c = 0; c < COLS; c++) {
       id = map->grid[r][c];
-      printf("  %c", id == -1 ? '.' : typeSymbol(map->nodes[id].type));
+      if (id == -1) {
+        printf("   .   ");
+      } else {
+        printf("  %c%-3d ", typeSymbol(map->nodes[id].type), id);
+      }
     }
     printf("\n");
   }
@@ -244,11 +251,14 @@ void printNodeTable(const Map *map) {
 
 void printAdjacencyList(const Map *map) {
   int i, j;
+  const Node *node;
 
   for (i = 0; i < map->nodeCount; i++) {
-    printf("%2d -> ", i);
+    node = &map->nodes[i];
+    printf("%2d (F%d C%d %-8s) ->", i, node->row + 1, node->col + 1,
+           typeName(node->type));
     for (j = 0; j < map->listSize[i]; j++) {
-      printf("%d ", map->list[i][j]);
+      printf(" %d", map->list[i][j]);
     }
     printf("\n");
   }
@@ -257,9 +267,16 @@ void printAdjacencyList(const Map *map) {
 void printAdjacencyMatrix(const Map *map) {
   int i, j;
 
+  printf("    ");
+  for (j = 0; j < map->nodeCount; j++) {
+    printf("%3d", j);
+  }
+  printf("\n");
+
   for (i = 0; i < map->nodeCount; i++) {
+    printf("%3d ", i);
     for (j = 0; j < map->nodeCount; j++) {
-      printf("%d", map->matrix[i][j]);
+      printf("%3d", map->matrix[i][j]);
     }
     printf("\n");
   }

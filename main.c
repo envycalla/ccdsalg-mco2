@@ -12,10 +12,11 @@ int main(void) {
   generateMap(&map);
 
   printf("Seed: %u\n\n", seed);
+  printf("===== Node Table =====\n");
   printNodeTable(&map);
-  printf("\n");
+  printf("\n===== Adjacency List =====\n");
   printAdjacencyList(&map);
-  printf("\n");
+  printf("\n===== Adjacency Matrix =====\n");
   printAdjacencyMatrix(&map);
 
   return 0;
