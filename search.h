@@ -17,6 +17,7 @@ typedef struct {
 const char *goalName(Goal goal);
 
 SearchResult depthFirstSearch(const Map *map, Goal goal);
+SearchResult breadthFirstSearch(const Map *map, Goal goal);
 
 void printPath(const Map *map, const Path *path);
 

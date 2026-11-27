@@ -1,4 +1,5 @@
 #include "search.h"
+#include "queue.h"
 #include "stack.h"
 #include <stdio.h>
 
@@ -84,6 +85,48 @@ SearchResult depthFirstSearch(const Map *map, Goal goal) {
     }
 
     destroyStack(&stack);
+  }
+
+  return result;
+}
+
+SearchResult breadthFirstSearch(const Map *map, Goal goal) {
+  SearchResult result;
+  Queue queue;
+  Path current, next;
+  int i, last;
+
+  result.path.length = 0;
+  result.score = 0;
+  result.checked = 0;
+
+  if (createQueue(&queue) == 1) {
+    for (i = 0; i < map->nodeCount; i++) {
+      if (map->nodes[i].row == 0) {
+        current.nodes[0] = i;
+        current.length = 1;
+        enqueue(&queue, current);
+      }
+    }
+
+    // every route has one node per row, so routes leave the queue one row at
+    // a time and all of them reach the last row together
+    while (isQueueEmpty(&queue) == 0) {
+      current = dequeue(&queue);
+      last = current.nodes[current.length - 1];
+      if (isLastRow(map, last)) {
+        checkRoute(map, &current, goal, &result);
+      } else {
+        for (i = 0; i < map->listSize[last]; i++) {
+          next = current;
+          next.nodes[next.length] = map->list[last][i];
+          next.length++;
+          enqueue(&queue, next);
+        }
+      }
+    }
+
+    destroyQueue(&queue);
   }
 
   return result;

@@ -4,11 +4,22 @@
 #include <stdlib.h>
 #include <time.h>
 
+static void runSearches(const Map *map, const char *title,
+                        SearchResult (*search)(const Map *, Goal)) {
+  SearchResult result;
+  int goal;
+
+  printf("\n===== %s =====\n", title);
+  for (goal = 0; goal < GOAL_COUNT; goal++) {
+    result = search(map, (Goal)goal);
+    printf("%s (%d): ", goalName((Goal)goal), result.score);
+    printPath(map, &result.path);
+  }
+}
+
 int main(void) {
   Map map;
-  SearchResult result;
   unsigned seed;
-  int goal;
 
   seed = (unsigned)time(NULL);
   srand(seed);
@@ -22,12 +33,8 @@ int main(void) {
   printf("\n===== Adjacency Matrix =====\n");
   printAdjacencyMatrix(&map);
 
-  printf("\n===== Depth-First Search =====\n");
-  for (goal = 0; goal < GOAL_COUNT; goal++) {
-    result = depthFirstSearch(&map, (Goal)goal);
-    printf("%s (%d): ", goalName((Goal)goal), result.score);
-    printPath(&map, &result.path);
-  }
+  runSearches(&map, "Depth-First Search", depthFirstSearch);
+  runSearches(&map, "Breadth-First Search", breadthFirstSearch);
 
   return 0;
 }
