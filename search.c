@@ -10,7 +10,7 @@ const char *goalName(Goal goal) {
 }
 
 // the node type each goal counts along a route
-static NodeType countedType(Goal goal) {
+NodeType countedType(Goal goal) {
   NodeType types[] = {TREASURE, MYSTERY, ENEMY, ENEMY};
   return types[goal];
 }

@@ -16,6 +16,9 @@ typedef struct {
 
 const char *goalName(Goal goal);
 
+// the node type each goal counts along a route
+NodeType countedType(Goal goal);
+
 SearchResult depthFirstSearch(const Map *map, Goal goal);
 SearchResult breadthFirstSearch(const Map *map, Goal goal);
 
