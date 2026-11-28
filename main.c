@@ -1,5 +1,6 @@
 #include "map.h"
 #include "search.h"
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
@@ -32,48 +33,73 @@ static void runSearches(const Map *map, const char *title,
   printf("\n===== %s =====\n", title);
   for (goal = 0; goal < GOAL_COUNT; goal++) {
     times[goal] = timeSearch(map, (Goal)goal, search, &result);
-    printf("%s: %d %s, %ld routes checked, %.3f us\n",
-           goalName((Goal)goal), result.score,
-           typeName(countedType((Goal)goal)), result.checked, times[goal]);
+    printf("%s: %d %s, %ld routes checked, %.3f us\n", goalName((Goal)goal),
+           result.score, typeName(countedType((Goal)goal)), result.checked,
+           times[goal]);
     printf("  ");
     printPath(map, &result.path);
   }
 }
 
+// reads a whole line so input like -5 or 12abc is rejected instead of
+// being quietly turned into some other seed
+static int readSeed(unsigned *seed) {
+  char line[64];
+  char *end;
+  unsigned long value;
+  int status = 0;
+
+  if (fgets(line, sizeof(line), stdin) != NULL && line[0] >= '0' &&
+      line[0] <= '9') {
+    value = strtoul(line, &end, 10);
+    if ((*end == '\n' || *end == '\r' || *end == '\0') && value <= UINT_MAX) {
+      *seed = (unsigned)value;
+      status = 1;
+    }
+  }
+
+  return status;
+}
+
 int main(void) {
-  Map map;
+  static Map map;
   double dfsTimes[GOAL_COUNT], bfsTimes[GOAL_COUNT];
   unsigned seed = 0;
   int goal;
+  int status = 0;
 
   printf("Enter seed (0 for a random map): ");
-  if (scanf("%u", &seed) != 1) {
-    seed = 0;
-  }
-  if (seed == 0) {
-    seed = (unsigned)time(NULL);
-  }
-  srand(seed);
-  generateMap(&map);
-
-  printf("\nSeed: %u\n\n", seed);
-  printf("===== Node Table =====\n");
-  printNodeTable(&map);
-  printf("\n===== Adjacency List =====\n");
-  printAdjacencyList(&map);
-  printf("\n===== Adjacency Matrix =====\n");
-  printAdjacencyMatrix(&map);
-
-  runSearches(&map, "Depth-First Search", depthFirstSearch, dfsTimes);
-  runSearches(&map, "Breadth-First Search", breadthFirstSearch, bfsTimes);
-
-  printf("\n===== Runtime Comparison (average of %d runs) =====\n",
-         TIMING_RUNS);
-  printf("%-16s %12s %12s\n", "Route", "DFS (us)", "BFS (us)");
-  for (goal = 0; goal < GOAL_COUNT; goal++) {
-    printf("%-16s %12.3f %12.3f\n", goalName((Goal)goal), dfsTimes[goal],
-           bfsTimes[goal]);
+  if (readSeed(&seed) == 0) {
+    printf("Error: the seed must be a whole number from 0 to %u.\n", UINT_MAX);
+    status = 1;
   }
 
-  return 0;
+  if (status == 0) {
+    if (seed == 0) {
+      seed = (unsigned)time(NULL);
+    }
+    srand(seed);
+    generateMap(&map);
+
+    printf("\nSeed: %u\n\n", seed);
+    printf("===== Node Table =====\n");
+    printNodeTable(&map);
+    printf("\n===== Adjacency List =====\n");
+    printAdjacencyList(&map);
+    printf("\n===== Adjacency Matrix =====\n");
+    printAdjacencyMatrix(&map);
+
+    runSearches(&map, "Depth-First Search", depthFirstSearch, dfsTimes);
+    runSearches(&map, "Breadth-First Search", breadthFirstSearch, bfsTimes);
+
+    printf("\n===== Runtime Comparison (average of %d runs) =====\n",
+           TIMING_RUNS);
+    printf("%-16s %12s %12s\n", "Route", "DFS (us)", "BFS (us)");
+    for (goal = 0; goal < GOAL_COUNT; goal++) {
+      printf("%-16s %12.3f %12.3f\n", goalName((Goal)goal), dfsTimes[goal],
+             bfsTimes[goal]);
+    }
+  }
+
+  return status;
 }
