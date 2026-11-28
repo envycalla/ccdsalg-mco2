@@ -77,8 +77,7 @@ static void checkEdges(const Map *map, unsigned seed) {
     for (j = 0; j < map->nodeCount; j++) {
       sum += map->matrix[i][j];
     }
-    check(sum == map->listSize[i], "matrix and list have the same edges",
-          seed);
+    check(sum == map->listSize[i], "matrix and list have the same edges", seed);
     if (u->row < ROWS - 1) {
       check(map->listSize[i] >= 1, "every node below the top has a child",
             seed);
@@ -101,8 +100,7 @@ static void checkEdges(const Map *map, unsigned seed) {
       check(v->row == u->row + 1, "edges go up exactly one row", seed);
       check(abs(v->col - u->col) <= 2, "edges span at most 2 columns", seed);
       check(!(u->type == v->type &&
-              (u->type == REST || u->type == TREASURE ||
-               u->type == MERCHANT)),
+              (u->type == REST || u->type == TREASURE || u->type == MERCHANT)),
             "rest, treasure and merchant do not repeat", seed);
       for (k = j + 1; k < map->listSize[i]; k++) {
         check(map->list[i][k] != to, "children are unique", seed);
@@ -278,8 +276,7 @@ static void testQueue(void) {
     ok = ok && dequeue(&q).nodes[0] == next;
     next++;
   }
-  check(ok && next == QUEUE_START * 3, "queue keeps order after wrapping",
-        0);
+  check(ok && next == QUEUE_START * 3, "queue keeps order after wrapping", 0);
   destroyQueue(&q);
 }
 

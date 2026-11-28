@@ -230,8 +230,8 @@ char typeSymbol(NodeType type) {
 }
 
 const char *typeName(NodeType type) {
-  const char *names[] = {"Empty", "Enemy", "Mystery",
-                         "Treasure", "Rest", "Merchant"};
+  const char *names[] = {"Empty",    "Enemy", "Mystery",
+                         "Treasure", "Rest",  "Merchant"};
   return names[type];
 }
 
