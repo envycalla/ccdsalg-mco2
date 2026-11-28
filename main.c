@@ -1,5 +1,6 @@
 #include "map.h"
 #include "search.h"
+#include "shortest.h"
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -65,7 +66,8 @@ int main(void) {
   static Map map;
   double dfsTimes[GOAL_COUNT], bfsTimes[GOAL_COUNT];
   unsigned seed = 0;
-  int goal;
+  Path route;
+  int goal, cost;
   int status = 0;
 
   printf("Enter seed (0 for a random map): ");
@@ -99,6 +101,14 @@ int main(void) {
       printf("%-16s %12.3f %12.3f\n", goalName((Goal)goal), dfsTimes[goal],
              bfsTimes[goal]);
     }
+
+    printf("\n===== Bonus: Weighted Edges =====\n");
+    printf("Each child is shown as id(weight).\n");
+    printWeightedList(&map);
+    cost = shortestRoute(&map, &route);
+    printf("\nShortest route (cost %d, %s the limit of %d):\n  ", cost,
+           cost <= COST_LIMIT ? "within" : "over", COST_LIMIT);
+    printPath(&map, &route);
   }
 
   return status;
