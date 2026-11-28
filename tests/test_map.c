@@ -1,10 +1,11 @@
 // checks the map rules and the searches over many random seeds
 // build from the mco2 folder:
 // gcc -Wall -Wextra -std=c99 -o test_map tests/test_map.c map.c
-//     search.c stack.c queue.c
+//     search.c stack.c queue.c shortest.c
 #include "../map.h"
 #include "../queue.h"
 #include "../search.h"
+#include "../shortest.h"
 #include "../stack.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -225,6 +226,95 @@ static void checkSearches(const Map *map, unsigned seed) {
   }
 }
 
+// cheapest cost to the last row by going up the rows, written apart from
+// the dijkstra version
+static int cheapestByRows(const Map *map) {
+  int cost[MAX_NODES];
+  int i, j, to, weight;
+  int best = -1;
+
+  for (i = 0; i < map->nodeCount; i++) {
+    cost[i] = map->nodes[i].row == 0 ? 0 : -1;
+  }
+  for (i = 0; i < map->nodeCount; i++) {
+    for (j = 0; j < map->listSize[i]; j++) {
+      to = map->list[i][j];
+      weight = cost[i] + edgeWeight(map, i, to);
+      if (cost[to] == -1 || weight < cost[to]) {
+        cost[to] = weight;
+      }
+    }
+    if (map->nodes[i].row == ROWS - 1 && (best == -1 || cost[i] < best)) {
+      best = cost[i];
+    }
+  }
+
+  return best;
+}
+
+static void checkShortest(const Map *map, unsigned seed) {
+  Path route;
+  int i, j, weight, cost, total;
+
+  for (i = 0; i < map->nodeCount; i++) {
+    for (j = 0; j < map->listSize[i]; j++) {
+      weight = edgeWeight(map, i, map->list[i][j]);
+      check(weight >= 1 && weight <= 5, "edge weight is between 1 and 5", seed);
+    }
+  }
+  check(edgeWeight(map, 0, 0) == -1, "missing edge has no weight", seed);
+
+  cost = shortestRoute(map, &route);
+  check(cost == cheapestByRows(map), "shortest route has the lowest cost",
+        seed);
+  check(route.length == ROWS, "shortest route visits every row", seed);
+  check(map->nodes[route.nodes[0]].row == 0, "shortest route starts at row 1",
+        seed);
+  total = 0;
+  for (i = 1; i < route.length; i++) {
+    weight = edgeWeight(map, route.nodes[i - 1], route.nodes[i]);
+    check(weight != -1, "shortest route only follows edges", seed);
+    total += weight;
+  }
+  check(total == cost, "shortest route cost adds up", seed);
+}
+
+static void testWeights(void) {
+  static Map map;
+  NodeType types[] = {ENEMY, MYSTERY, TREASURE, REST, MERCHANT};
+  // expected weights from the table, rows are the from type
+  int expected[5][5] = {{1, 1, 1, 1, 1},
+                        {1, MYSTERY_TO_MYSTERY, 1, 3, 3},
+                        {1, 1, -1, 2, 2},
+                        {1, 2, 2, -1, 4},
+                        {1, 2, 2, 4, -1}};
+  int a, b, ok;
+
+  // a made up two node map so every type pair can be tried
+  ok = 1;
+  map.nodeCount = 2;
+  map.nodes[0].row = 0;
+  map.nodes[1].row = 1;
+  map.matrix[0][1] = 1;
+  for (a = 0; a < 5; a++) {
+    for (b = 0; b < 5; b++) {
+      if (expected[a][b] != -1) {
+        map.nodes[0].type = types[a];
+        map.nodes[1].type = types[b];
+        map.nodes[0].col = 3;
+        map.nodes[1].col = 4;
+        ok = ok && edgeWeight(&map, 0, 1) == expected[a][b];
+        // spanning 2 columns adds one
+        map.nodes[1].col = 5;
+        ok = ok && edgeWeight(&map, 0, 1) == expected[a][b] + 1;
+        map.nodes[1].col = 1;
+        ok = ok && edgeWeight(&map, 0, 1) == expected[a][b] + 1;
+      }
+    }
+  }
+  check(ok, "edge weights match the table", 0);
+}
+
 static Path makePath(int value) {
   Path p;
 
@@ -289,6 +379,7 @@ int main(void) {
 
   testStack();
   testQueue();
+  testWeights();
 
   for (seed = 1; seed <= SEEDS; seed++) {
     srand(seed);
@@ -296,6 +387,7 @@ int main(void) {
     checkRows(&map, seed);
     checkEdges(&map, seed);
     checkSearches(&map, seed);
+    checkShortest(&map, seed);
     for (i = 0; i < map.nodeCount; i++) {
       typeCount[map.nodes[i].type]++;
     }
