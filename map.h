@@ -16,6 +16,16 @@
 #define REST_CHANCE 15
 #define MERCHANT_CHANCE 5
 
+// stops the build early instead of looping forever on a bad setting
+#if END_MAX > COLS || END_MIN > END_MAX || ROWS < 2
+#error "END_MAX must fit in COLS, END_MIN <= END_MAX and ROWS >= 2"
+#endif
+#if ENEMY_CHANCE + MYSTERY_CHANCE + TREASURE_CHANCE + REST_CHANCE +            \
+        MERCHANT_CHANCE !=                                                     \
+    100
+#error "the spawn chances must add up to 100"
+#endif
+
 typedef enum { EMPTY, ENEMY, MYSTERY, TREASURE, REST, MERCHANT } NodeType;
 
 typedef struct {
