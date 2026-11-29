@@ -5,22 +5,22 @@
 
 // weight from the type table in the specs
 static int typeWeight(NodeType from, NodeType to) {
+  int lowest = from == ENEMY || to == ENEMY ||
+               (from == TREASURE && to == MYSTERY) ||
+               (from == MYSTERY && to == TREASURE);
   int weight;
 
-  if (from == ENEMY || to == ENEMY) {
+  // mystery to mystery is kept apart from the lowest case since its weight
+  // is only assumed and may need to change
+  if (lowest) { // NOLINT(bugprone-branch-clone)
     weight = 1;
-  } else if ((from == TREASURE && to == MYSTERY) ||
-             (from == MYSTERY && to == TREASURE)) {
-    weight = 1;
-  } else if (from == TREASURE) {
-    weight = 2; // treasure to rest or merchant
-  } else if ((from == REST || from == MERCHANT) &&
-             (to == TREASURE || to == MYSTERY)) {
-    weight = 2;
-  } else if (from == MYSTERY && (to == REST || to == MERCHANT)) {
-    weight = 3;
-  } else if (from == MYSTERY) {
+  } else if (from == MYSTERY && to == MYSTERY) {
     weight = MYSTERY_TO_MYSTERY;
+  } else if (from == MYSTERY) {
+    weight = 3; // mystery to rest or merchant
+  } else if (from == TREASURE || to == TREASURE || to == MYSTERY) {
+    // treasure to rest or merchant, or rest or merchant to treasure or mystery
+    weight = 2;
   } else {
     weight = 4; // rest to merchant or merchant to rest
   }
